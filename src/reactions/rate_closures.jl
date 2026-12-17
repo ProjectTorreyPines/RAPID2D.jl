@@ -23,7 +23,7 @@ struct KineticClosure <: RateClosure end
 """
     MaxwellianClosure()
 
-The traditional closure: averaged over a Maxwellian, or a drifting Maxwellian, at the colliding
+The traditional closure: averaged over a Maxwellian, or a shifted Maxwellian, at the colliding
 species' temperature (fits and (T, u_d) tables).
 """
 struct MaxwellianClosure <: RateClosure end

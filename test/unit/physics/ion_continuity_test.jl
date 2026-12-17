@@ -245,7 +245,7 @@ end
     # `transport.νi_coulomb` is the SELF-collision rate (NRL Plasma Formulary
     # p.28, ν_i ∝ Z⁴μ^-1/2 n λ T^-3/2) of the bulk. A trace species does not rub on
     # itself — like collisions keep its momentum — it rubs on the bulk, with the
-    # friction between two drifting Maxwellians at one temperature,
+    # friction between two shifted Maxwellians at one temperature,
     #
     #     ν_z = (4√(2π)/3) n_i (Z_z Z_i e²/4πε₀)² λ_zi √m_zi / (m_z T^{3/2}),   m_zi = m_z m_i/(m_z + m_i)
     #

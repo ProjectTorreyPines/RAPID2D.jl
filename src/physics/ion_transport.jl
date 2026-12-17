@@ -315,7 +315,7 @@ function ion_transport_channels(RP::RAPID{FT}, species::IonRecord{FT}, shared_tu
     # everything separating two ion species arrives through m and Z.
     #
     # The Coulomb half of ν is the species' friction on the OTHER ions, pair by pair:
-    # the friction between two drifting Maxwellians at the ions' one temperature
+    # the friction between two shifted Maxwellians at the ions' one temperature
     # (`ion_friction_rate`, with the pair's charges, reduced mass and Coulomb
     # logarithm). A species does not rub on itself — like collisions keep its
     # momentum — so the sum runs over the other species, and a probe the store does
