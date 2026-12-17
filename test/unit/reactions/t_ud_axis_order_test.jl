@@ -42,8 +42,8 @@ end
     # this one checks what it HOLDS.
     #
     # Pinned to the shipped data, deliberately. A legitimate regeneration must fail
-    # here and be re-measured — see RRC_data/README.md, and run
-    # `scripts/check_ion_rrc_tables.jl` before trusting the new numbers.
+    # here and be re-measured: run `scripts/check_ion_rrc_tables.jl` before trusting
+    # the new numbers.
     iRRCs = H2_Ion_RRCs(
         joinpath(dirname(dirname(pathof(RAPID2D))), "RRC_data", "iRRCs_T_ud.h5")
     )

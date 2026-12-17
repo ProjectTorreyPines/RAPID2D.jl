@@ -1,9 +1,9 @@
 # The hydrogen reactions and collisions as processes, with their data by closure and the sources
-# of their rates (RRC_data/README.md tabulates them). Electron impact on H₂ has BREAK's kinetic,
-# non-Maxwellian closure, the (E/p, Ē) surfaces. The other processes have the traditional
-# Maxwellian closure only: the Janev–Reiter rate coefficients of HYDHEL section H.2 (EIRENE
-# database, hydhel.tex), copied as printed, and the H₂⁺ (T, u_d) surfaces. HYDHEL gives each fit's
-# lower bound; the upper bound 10⁴ eV is 2.1.8's, far above a start-up's temperatures.
+# of their rates. Electron impact on H₂ has BREAK's kinetic, non-Maxwellian closure, the (E/p, Ē)
+# surfaces. The other processes have the traditional Maxwellian closure only: the Janev–Reiter rate
+# coefficients of HYDHEL section H.2 (EIRENE database, hydhel.tex), copied as printed, and the H₂⁺
+# (T, u_d) surfaces. HYDHEL gives each fit's lower bound; the upper bound 10⁴ eV is 2.1.8's, far
+# above a start-up's temperatures.
 
 "The default species list of a hydrogen run."
 const DEFAULT_HYDROGEN_SPECIES = let H = Particles.H, H2 = Particles.H2
