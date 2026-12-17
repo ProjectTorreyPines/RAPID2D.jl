@@ -32,7 +32,7 @@ function setup(config::SimulationConfig{Float64}; flags...)
     return RP
 end
 
-# ── pure toroidal field and initial columns (current_diffusion, force_balance_control) ──
+# ── pure toroidal field and initial columns (current_diffusion) ──
 # The manual setup without its vertical field: Bϕ = R0B0/R, no poloidal field, and
 # Eϕ = E0·R̄/R (E0 [V/m] at the mean R), so one loop voltage everywhere.
 # Pass it as `SimulationConfig(manual = pure_toroidal(E0))`.
@@ -42,12 +42,6 @@ pure_toroidal(E0::Real) = ManualSetup{Float64}(BR = 0.0, BZ = 0.0, Eϕ = E0)
 function tophat(G; cenR, cenZ = 0.0, radius, n0)
     r = @. sqrt((G.R2D - cenR)^2 + (G.Z2D - cenZ)^2)
     return @. ifelse(r < radius, n0, 0.0)
-end
-
-# Gaussian of 1σ width `radius`, cut off at r = radius.
-function masked_gaussian(G; cenR, cenZ = 0.0, radius, n0)
-    r2 = @. (G.R2D - cenR)^2 + (G.Z2D - cenZ)^2
-    return @. ifelse(r2 < radius^2, n0 * exp(-r2 / (2 * radius^2)), 0.0)
 end
 
 # Column density/temperature at rest; ions follow electrons.
@@ -484,7 +478,7 @@ end
 
 # ── Hα emission ──────────────────────────────────────────────────────────────────
 # The model's Hα: electron impact on H₂ alone, ε_Hα = nₑ ν_en_Hα [photons m⁻³ s⁻¹], with
-# ν_en_Hα = n_H₂ ⟨σv⟩_Hα on a drifting Maxwellian (eRRCs_T_ud.h5 `Halpha`) as the 2D snapshots
+# ν_en_Hα = n_H₂ ⟨σv⟩_Hα on a shifted Maxwellian (eRRCs_T_ud.h5 `Halpha`) as the 2D snapshots
 # record it. No atomic H, no recombination, no wall recycling: the emission ends with the gas.
 const HALPHA_PANELS = (:log_Halpha, :Halpha, :n_H2)
 halpha_emissivity(snap) = snap.ne .* snap.ν_en_Hα
