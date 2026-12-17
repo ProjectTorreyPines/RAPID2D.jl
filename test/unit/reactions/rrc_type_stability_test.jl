@@ -180,7 +180,8 @@ end
     # Every field of `H2_Ion_RRCs` is an `RRC_T_ud`, so the `isa` guard inside is
     # unreachable for any symbol that names one — an unknown symbol fails earlier, in
     # `getfield`. Asserted as it behaves rather than as the guard suggests.
-    @test_throws FieldError ion_rate_jacobian(RP, :not_a_surface)
+    # `getfield` throws a `FieldError` from Julia 1.12 on, an `ErrorException` before.
+    @test_throws (VERSION >= v"1.12" ? FieldError : ErrorException) ion_rate_jacobian(RP, :not_a_surface)
 end
 
 @testitem "RRC accessors: the rate entry points are inferred through the concrete containers" setup = [TypeStabilityFixtures] begin

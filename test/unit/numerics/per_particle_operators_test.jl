@@ -424,7 +424,9 @@ end
         build_face_flux_divergence!(C, G, uR, uZ)
         n = plasma_density(G; floor_nodes = 4)
         U = advection_operator!(similar(C), C, n; n_floor = 1.0)
-        @test U.matrix.nzval == former_assembly(C, n; n_floor = 1.0)
+        # Before Julia 1.12 the two round differently, by 3e-16 of the largest entry
+        former = former_assembly(C, n; n_floor = 1.0)
+        @test VERSION >= v"1.12" ? U.matrix.nzval == former : isapprox(U.matrix.nzval, former; rtol = 4 * eps())
     end
 end
 
