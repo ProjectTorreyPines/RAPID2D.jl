@@ -1,5 +1,6 @@
 # Response of electrons in H₂ to a prescribed electric field that rises and falls in steps and ramps:
-# the RAPID2D result of Fig. 7 in Yoo, Nucl. Fusion 67, 036013 (2026), doi:10.1088/1741-4326/aec894.
+# the RAPID2D results of Fig. 7 in Yoo, Nucl. Fusion 67, 036013 (2026), doi:10.1088/1741-4326/aec894,
+# with the kinetic closure (the default) and with a conventional Maxwellian closure.
 #
 # A uniform plasma at a fixed gas pressure of 2 mPa, with electron–H₂ collisions only: no transport,
 # no Coulomb collisions and no gas depletion. The field is stepped up to E/p = 66.7, 133 and
@@ -21,55 +22,76 @@ function reduced_field(t)
 end
 electric_field(t) = reduced_field(t) * GAS_PRESSURE   # V/m
 
-name = "composite_waveform"
-config = SimulationConfig{Float64}(
-    manual = ManualSetup{Float64}(R = (0.99, 1.01), Z = (-0.01, 0.01), BR = 0.0, BZ = 0.0, Eϕ = electric_field(0.0)),
-    NR = 10, NZ = 10, R0B0 = 1.0, prefilled_gas_pressure = GAS_PRESSURE,
-    dt = 1.0e-6, t_end_s = 5.0e-3, snap0D_Δt_s = 10.0e-6, snap2D_Δt_s = 1.0e-3,
-    Output_path = output_dir(name),
-)
-RP = setup(
-    config;
-    src = true, Atomic_Collision = true, ud_evolve = true, Te_evolve = true,
-    diffu = false, convec = false, Coulomb_Collision = false, Spitzer_Resistivity = false,
-    mean_ExB = false, turb_ExB_mixing = false, charge_sheet_field = false,
-    E_para_cancellation = false, E_para_induction = false, Ampere = false,
-    Ti_evolve = false, Gas_evolve = false, update_ni_independently = false,
-    secondary_electron = false, negative_n_correction = false,
-    Include_ud_convec_term = false, Include_ud_diffu_term = false, Include_ud_pressure_term = false,
-    Include_Te_convec_term = false, Include_Te_diffu_term = false,
-    limit_acceleration = (state = false, factor = 0.5),
-)
-
 # The waveform, written to the prescribed toroidal field before each step.
 function apply_waveform(RP)
     fill!(RP.fields.Eϕ_presc, electric_field(RP.time_s))
     return nothing
 end
 
-@time run_simulation!(RP; callback_before_step = apply_waveform)
+"The run with the electron–H₂ rates in the first of `closures`; its volume-averaged history."
+function run_waveform(closures, out)
+    config = SimulationConfig{Float64}(;
+        manual = ManualSetup{Float64}(R = (0.99, 1.01), Z = (-0.01, 0.01), BR = 0.0, BZ = 0.0, Eϕ = electric_field(0.0)),
+        NR = 10, NZ = 10, R0B0 = 1.0, prefilled_gas_pressure = GAS_PRESSURE,
+        dt = 1.0e-6, t_end_s = 5.0e-3, snap0D_Δt_s = 10.0e-6, snap2D_Δt_s = 1.0e-3,
+        Output_path = out, closures,
+    )
+    RP = setup(
+        config;
+        src = true, Atomic_Collision = true, ud_evolve = true, Te_evolve = true,
+        diffu = false, convec = false, Coulomb_Collision = false, Spitzer_Resistivity = false,
+        mean_ExB = false, turb_ExB_mixing = false, charge_sheet_field = false,
+        E_para_cancellation = false, E_para_induction = false, Ampere = false,
+        Ti_evolve = false, Gas_evolve = false, update_ni_independently = false,
+        secondary_electron = false, negative_n_correction = false,
+        Include_ud_convec_term = false, Include_ud_diffu_term = false, Include_ud_pressure_term = false,
+        Include_Te_convec_term = false, Include_Te_diffu_term = false,
+        limit_acceleration = (state = false, factor = 0.5),
+    )
+    @time run_simulation!(RP; callback_before_step = apply_waveform)
+    return RP.diagnostics.snaps0D
+end
 
-s = RP.diagnostics.snaps0D
-k = argmin(abs.(s.time_s .- 3.0e-3))
-@printf(
-    "end of the E/p = 300 flat top: growth rate %.2f ms⁻¹ | |u∥| %.2f × 10⁶ m/s | Tₑ %.1f eV\n",
-    s.eGrowth_rate[k] * 1.0e-3, abs(s.ue_para[k]) * 1.0e-6, s.Te_eV[k],
-)
+out = output_dir("composite_waveform")
+runs = [
+    (
+        label = "kinetic closure", color = "#E69F00", style = :solid,
+        snaps = run_waveform((KineticClosure(), MaxwellianClosure()), joinpath(out, "kinetic_closure")),
+    ),
+    (
+        # momentum transfer as the conventional average ⟨σv⟩, as in the paper's figure
+        label = "Maxwellian closure", color = "#009E73", style = :dashdot,
+        snaps = run_waveform((MaxwellianClosure(drift_weighted_momentum = false),), joinpath(out, "maxwellian_closure")),
+    ),
+]
 
-t = s.time_s .* 1.0e3
+println("end of the E/p = 300 flat top")
+for (; label, snaps) in runs
+    s = snaps[argmin(abs.(snaps.time_s .- 3.0e-3))]
+    @printf(
+        "  %-18s growth rate %.2f ms⁻¹ | |u∥| %.2f × 10⁶ m/s | Tₑ %.1f eV\n",
+        label, s.eGrowth_rate * 1.0e-3, abs(s.ue_para) * 1.0e-6, s.Te_eV,
+    )
+end
+
 t_fine = range(0, 5, length = 5001)
-panel(x, y, title, ylabel; kw...) = plot(
-    x, y; title, ylabel, lw = 2, c = "#E69F00", xlims = (0, 5), titlefontsize = 10, titlelocation = :left, legend = false, kw...
+frame = (; xlims = (0, 5), titlefontsize = 10, titlelocation = :left)
+function panel(quantity, title, ylabel; kw...)
+    p = plot(; title, ylabel, frame..., kw...)
+    for (; label, color, style, snaps) in runs
+        plot!(p, snaps.time_s .* 1.0e3, quantity(snaps); label, c = color, ls = style, lw = 2)
+    end
+    return p
+end
+pa = plot(
+    t_fine, electric_field.(t_fine .* 1.0e-3);
+    title = "(a) applied electric field", ylabel = "E (V/m)", c = :gray30, lw = 2,
+    fillrange = 0, fillalpha = 0.15, ylims = (0, 0.7), legend = false, frame...,
 )
-pa = panel(
-    t_fine, electric_field.(t_fine .* 1.0e-3), "(a) applied electric field", "E (V/m)";
-    c = :gray30, fillrange = 0, fillalpha = 0.15, ylims = (0, 0.7),
-)
-pb = panel(t, s.eGrowth_rate .* 1.0e-3, "(b) growth rate", "γ (ms⁻¹)")
-pc = panel(t, abs.(s.ue_para) .* 1.0e-6, "(c) drift velocity", "|u∥| (10⁶ m/s)")
-pd = panel(t, s.Te_eV, "(d) electron temperature", "Tₑ (eV)"; xlabel = "time (ms)")
+pb = panel(s -> s.eGrowth_rate .* 1.0e-3, "(b) growth rate", "γ (ms⁻¹)"; ylims = (0, 20), legend = :topright)
+pc = panel(s -> abs.(s.ue_para) .* 1.0e-6, "(c) drift velocity", "|u∥| (10⁶ m/s)"; legend = false)
+pd = panel(s -> s.Te_eV, "(d) electron temperature", "Tₑ (eV)"; xlabel = "time (ms)", legend = false)
 fig = plot(pa, pb, pc, pd; layout = (4, 1), size = (750, 1000), left_margin = 8Plots.mm)
 
-out = config.Output_path
 savefig(fig, joinpath(out, "composite_waveform.png"))
 println("outputs in ", out)

@@ -1,5 +1,5 @@
 @testitem "T_ud tables: axis 1 is temperature, checked against physics" begin
-    using RAPID2D: load_electron_RRCs, H2_Ion_RRCs, RRC_T_ud
+    using RAPID2D: load_electron_RRCs, MaxwellianClosure, H2_Ion_RRCs, RRC_T_ud
 
     # A shape assertion cannot catch this — both axes have the same length, which
     # is why the transposition survived undetected. So check a value the physics
@@ -7,8 +7,7 @@
     # average must underflow to zero at 0.001 eV and rise through the tens of eV.
     # Read the other way round the same surface reports 3.6e-14 m³/s at 19 meV,
     # which would need exp(−15.4/0.019).
-    eRRCs = load_electron_RRCs()
-    iz = eRRCs.Dissoc_Ionz_legacy     # the (T, u_d) ionization surface in that file
+    iz = load_electron_RRCs((MaxwellianClosure(),)).K_iz     # the (T, u_d) ionization surface
     T, u = iz.T_eV, iz.ud_para
     @test size(iz.raw_data) == (length(T), length(u))
 

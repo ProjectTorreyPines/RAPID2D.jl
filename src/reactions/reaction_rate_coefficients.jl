@@ -243,17 +243,21 @@ mutable struct RRC_T_ud_gFac{FT <: AbstractFloat, D <: AbstractArray{FT, 3}, I} 
 end
 
 """
-    Electron_RRCs{FT, E, T} <: AbstractSpeciesRRCs{FT}
+    Electron_RRCs{FT, C, E, T} <: AbstractSpeciesRRCs{FT}
+    Electron_RRCs(EoverP_Erg_file, T_ud_file, closure = KineticClosure())
 
 Container for electron-related reaction rate coefficient models.
-Stores various reaction models for electron-neutral and electron-ion interactions. `E` and `T`
-are the concrete types of its (E/p, Ē) and (T, u_d) surfaces.
+Stores various reaction models for electron-neutral and electron-ion interactions. The
+electron–H₂ surfaces, of concrete type `E`, are those of `closure`: (E/p, Ē) surfaces from the
+first file for a [`KineticClosure`](@ref), (T, u_d) surfaces from the second for a
+[`MaxwellianClosure`](@ref). The other surfaces, of type `T`, are the second file's for both.
 
 # Fields
 
-- `reference_T_gas_eV`: the gas temperature [eV] at which the table's pressure is a density,
-  `N = p/(T e)`: the `E/p` axis is `E/N` at it. The file's scalar dataset of the same name,
-  required
+- `closure`: the [`ElectronTableClosure`](@ref) of the electron–H₂ surfaces
+- `reference_T_gas_eV`: the gas temperature [eV] at which the kinetic table's pressure is a
+  density, `N = p/(T e)`: the `E/p` axis is `E/N` at it. The file's scalar dataset of the same
+  name, required; `NaN` in a Maxwellian closure, whose tables have no E/p axis
 
 Three ledgers, three weightings of the same `⟨σv⟩` average. See
 `internal/docs/src/notes/design/bd-2026-08-governing-equations.md` §2 — read it before
@@ -267,7 +271,8 @@ substituting one for another; none of them are interchangeable.
 
 ## Momentum ledger [m³/s] — each collision counts `w_mom`, `v_z`-weighted moment
 - `K_mom`: drift friction `ν_mom/n_gas` = `⟨σ_mom|v|v_z⟩/⟨v_z⟩`. The ONLY momentum input
-  to the solver. Not the density-weighted collision frequency
+  to the solver. Not the density-weighted collision frequency `⟨σ_mom v⟩`, which a
+  `MaxwellianClosure(drift_weighted_momentum = false)` reads instead
 - `K_mom_by_*`: per-group shares, `K_mom = Σ K_mom_by_*` exactly. **Diagnostics only** —
   they are the sole auditor of `K_mom`, which has no other check
 
@@ -287,14 +292,16 @@ Never form `Kerg_x/K_x` at runtime: the DISS pair is deliberately asymmetric and
 0/0 over most of the grid.
 
 # Other fields
-- `Dissoc_Ionz_legacy`: (T,ud) dissociative-ionization surface from eRRCs_T_ud.h5.
-  NOT the same quantity as `K_diss_iz`: different coordinates, different data
-  generation, no consumer
 - `Halpha`: Rate coefficient for Halpha emission
 - `Recomb_H2Ion`: Rate coefficient for H2+ recombination
 - `Recomb_H3Ion`: Rate coefficient for H3+ recombination
 """
-struct Electron_RRCs{FT <: AbstractFloat, E <: RRC_EoverP_Erg{FT}, T <: RRC_T_ud{FT}} <: AbstractSpeciesRRCs{FT}
+struct Electron_RRCs{
+        FT <: AbstractFloat, C <: ElectronTableClosure, E <: Union{RRC_EoverP_Erg{FT}, RRC_T_ud{FT}}, T <: RRC_T_ud{FT},
+    } <: AbstractSpeciesRRCs{FT}
+    # ── how the electron–H₂ surfaces `E` are averaged
+    closure::C
+
     # ── the E/p axis is E/N at this gas temperature [eV]: N = p / (reference_T_gas_eV e)
     reference_T_gas_eV::FT
 
@@ -318,32 +325,20 @@ struct Electron_RRCs{FT <: AbstractFloat, E <: RRC_EoverP_Erg{FT}, T <: RRC_T_ud
     Kerg_diss_exc::E
     Kerg_tot::E
 
-    # From eRRCs_T_ud.h5, and NOT the same quantity as `K_diss_iz`: different
-    # coordinates, different data generation, no consumer. Named `_legacy` so the
-    # collision with the live channel cannot be made by accident.
-    Dissoc_Ionz_legacy::T
+    # ── from eRRCs_T_ud.h5 in either closure
     Halpha::T
     Recomb_H2Ion::T
     Recomb_H3Ion::T
 
-    function Electron_RRCs(eRRC_EoverP_Erg_fileName::String, eRRC_T_ud_fileName::String)
+    function Electron_RRCs(
+            eRRC_EoverP_Erg_fileName::String, eRRC_T_ud_fileName::String, closure::ElectronTableClosure = KineticClosure()
+        )
         @assert isfile(eRRC_EoverP_Erg_fileName) "File not found: $eRRC_EoverP_Erg_fileName"
         @assert isfile(eRRC_T_ud_fileName) "File not found: $eRRC_T_ud_fileName"
 
-        # Create RRC_EoverP_Erg objects for each reaction type from the given H5 file
-        h5fid = h5open(eRRC_EoverP_Erg_fileName, "r")
-        EoverP = read(h5fid, "EoverP")
-        Erg_eV = read(h5fid, "Erg_eV")
-        # The pressure on the E/p axis is a density only at the scan's gas temperature, so
-        # the table must say which: no default, a table without it is refused.
-        haskey(h5fid, "reference_T_gas_eV") || throw(
-            ArgumentError(
-                "$eRRC_EoverP_Erg_fileName has no scalar dataset `reference_T_gas_eV`: the gas " *
-                    "temperature [eV] at which its E/p axis is E/N (BreakdownDynamics' scans: 0.026)"
-            )
-        )
-        reference_T_gas_eV = read(h5fid, "reference_T_gas_eV")
-        reference_T_gas_eV > 0 || throw(ArgumentError("reference_T_gas_eV = $reference_T_gas_eV; it must be positive"))
+        # The electron–H₂ surfaces, from the closure's file
+        h5fid = h5open(closure isa KineticClosure ? eRRC_EoverP_Erg_fileName : eRRC_T_ud_fileName, "r")
+        reference_T_gas_eV, srf_impact = electron_impact_surfaces(h5fid, closure)
 
         # THE BD ↔ RAPID2D NAME MAPPING LIVES HERE AND NOWHERE ELSE.
         # BD's `L_*` are renamed `Kerg_*` because `L_` is already length throughout this
@@ -360,24 +355,22 @@ struct Electron_RRCs{FT <: AbstractFloat, E <: RRC_EoverP_Erg{FT}, T <: RRC_T_ud
         #   L_exc               Kerg_exc             W·m³       K^ε_exc
         #   L_diss_exc          Kerg_diss_exc        W·m³       K^ε_diss
         #   L_tot               Kerg_tot             W·m³       K^ε_tot
-        srf_eop(name) = RRC_EoverP_Erg(EoverP, Erg_eV, read(h5fid, name))
+        K_iz = srf_impact("K_iz")
+        K_diss_iz = srf_impact("K_diss_iz")
+        K_exc = srf_impact("K_exc")
+        K_diss_exc = srf_impact("K_diss_exc")
 
-        K_iz = srf_eop("K_iz")
-        K_diss_iz = srf_eop("K_diss_iz")
-        K_exc = srf_eop("K_exc")
-        K_diss_exc = srf_eop("K_diss_exc")
+        K_mom = srf_impact("K_mom")
+        K_mom_by_ela = srf_impact("K_mom_by_ela")
+        K_mom_by_exc = srf_impact("K_mom_by_exc")
+        K_mom_by_diss_exc = srf_impact("K_mom_by_diss_exc")
+        K_mom_by_iz = srf_impact("K_mom_by_iz")
+        K_mom_by_diss_iz = srf_impact("K_mom_by_diss_iz")
 
-        K_mom = srf_eop("K_mom")
-        K_mom_by_ela = srf_eop("K_mom_by_ela")
-        K_mom_by_exc = srf_eop("K_mom_by_exc")
-        K_mom_by_diss_exc = srf_eop("K_mom_by_diss_exc")
-        K_mom_by_iz = srf_eop("K_mom_by_iz")
-        K_mom_by_diss_iz = srf_eop("K_mom_by_diss_iz")
-
-        Kerg_ela = srf_eop("L_ela")
-        Kerg_exc = srf_eop("L_exc")
-        Kerg_diss_exc = srf_eop("L_diss_exc")
-        Kerg_tot = srf_eop("L_tot")
+        Kerg_ela = srf_impact("L_ela")
+        Kerg_exc = srf_impact("L_exc")
+        Kerg_diss_exc = srf_impact("L_diss_exc")
+        Kerg_tot = srf_impact("L_tot")
         close(h5fid)
 
         # Create RRC_T_ud objects for each reaction type from the given H5 file
@@ -386,24 +379,53 @@ struct Electron_RRCs{FT <: AbstractFloat, E <: RRC_EoverP_Erg{FT}, T <: RRC_T_ud
         T_eV = read(h5fid, "T_eV")
         ud_para = read(h5fid, "ud_para")
         srf(name) = read_T_ud_surface(h5fid, name, order)
-        Dissoc_Ionz_legacy = RRC_T_ud(T_eV, ud_para, srf("Dissoc_Ionz"))
         Halpha = RRC_T_ud(T_eV, ud_para, srf("Halpha"))
         Recomb_H2Ion = RRC_T_ud(T_eV, ud_para, srf("Recomb_H2Ion"))
         Recomb_H3Ion = RRC_T_ud(T_eV, ud_para, srf("Recomb_H3Ion"))
         close(h5fid)
 
+        FT = eltype(K_iz.raw_data)  # Determine the floating-point type from the data
 
-        FT = eltype(EoverP)  # Determine the floating-point type from the data
-
-        return new{FT, typeof(K_iz), typeof(Halpha)}(
-            FT(reference_T_gas_eV),
+        return new{FT, typeof(closure), typeof(K_iz), typeof(Halpha)}(
+            closure, FT(reference_T_gas_eV),
             K_iz, K_diss_iz, K_exc, K_diss_exc,
             K_mom, K_mom_by_ela, K_mom_by_exc, K_mom_by_diss_exc,
             K_mom_by_iz, K_mom_by_diss_iz,
             Kerg_ela, Kerg_exc, Kerg_diss_exc, Kerg_tot,
-            Dissoc_Ionz_legacy, Halpha, Recomb_H2Ion, Recomb_H3Ion,
+            Halpha, Recomb_H2Ion, Recomb_H3Ion,
         )
     end
+end
+
+"""
+    electron_impact_surfaces(h5fid, closure) -> (reference_T_gas_eV, name -> surface)
+
+The reader of the electron–H₂ datasets of an open file in the coordinates of `closure`, and the
+gas temperature [eV] of its E/p axis, `NaN` without one.
+"""
+function electron_impact_surfaces(h5fid, ::KineticClosure)
+    EoverP = read(h5fid, "EoverP")
+    Erg_eV = read(h5fid, "Erg_eV")
+    # The pressure on the E/p axis is a density only at the scan's gas temperature, so
+    # the table must say which: no default, a table without it is refused.
+    haskey(h5fid, "reference_T_gas_eV") || throw(
+        ArgumentError(
+            "$(HDF5.filename(h5fid)) has no scalar dataset `reference_T_gas_eV`: the gas " *
+                "temperature [eV] at which its E/p axis is E/N (BreakdownDynamics' scans: 0.026)"
+        )
+    )
+    reference_T_gas_eV = read(h5fid, "reference_T_gas_eV")
+    reference_T_gas_eV > 0 || throw(ArgumentError("reference_T_gas_eV = $reference_T_gas_eV; it must be positive"))
+    return reference_T_gas_eV, name -> RRC_EoverP_Erg(EoverP, Erg_eV, read(h5fid, name))
+end
+
+function electron_impact_surfaces(h5fid, closure::MaxwellianClosure)
+    order = T_ud_axis_order(h5fid)
+    T_eV = read(h5fid, "T_eV")
+    ud_para = read(h5fid, "ud_para")
+    # The momentum ledger is stored in both weightings under names that differ in the prefix alone
+    stored(name) = closure.drift_weighted_momentum ? name : replace(name, r"^K_mom" => "K_mom_unweighted")
+    return NaN, name -> RRC_T_ud(T_eV, ud_para, read_T_ud_surface(h5fid, stored(name), order))
 end
 
 """
@@ -533,8 +555,8 @@ end
 """
     update_RRCs!(RP::RAPID{FT}) where {FT<:AbstractFloat}
 
-Evaluate the electron reaction rate coefficients on the `(E/p, Ē)` surfaces and store the
-corresponding collision frequencies `ν = n_H2_gas · K` on `RP.plasma`.
+Evaluate the electron–H₂ rate coefficients on the surfaces of the run's closure, `(E/p, Ē)` or
+`(T, u_d)`, and store the corresponding collision frequencies `ν = n_H2_gas · K` on `RP.plasma`.
 
 **This is the only place those tables are queried during a simulation step.** Consumers
 read `plasma.ν_en_iz`, `ν_en_diss_iz`, `ν_en_iz_tot`, `ν_en_mom_tot`, `ν_en_mom_ela`, `P_en_ela`,
@@ -580,9 +602,9 @@ function update_RRCs!(RP::RAPID{FT}) where {FT <: AbstractFloat}
             update_rate_jacobian!(RP, :K_mom_by_ela, pla.dν_dTe.mom_ela)
         end
 
-        # Energy ledger. `update_rate_jacobian!` already multiplies by n_H2_gas·(3/2),
-        # which is ∂/∂Tₑ through Ē for any surface on this grid — so it serves the
-        # Kerg_* surfaces unchanged.
+        # Energy ledger. `update_rate_jacobian!` already multiplies by n_H2_gas and by the
+        # slope of the surface's energy axis in Tₑ — so it serves the Kerg_* surfaces
+        # unchanged.
         Kerg_ela = get_electron_RRC(RP, :Kerg_ela)
         Kerg_exc = get_electron_RRC(RP, :Kerg_exc)
         Kerg_diss_exc = get_electron_RRC(RP, :Kerg_diss_exc)
@@ -654,10 +676,17 @@ function erg_axis_bounds(rrcs::AbstractSpeciesRRCs, reaction::Symbol)
     return (first(rrc.Erg_eV), last(rrc.Erg_eV))
 end
 
+# The mean energy Ē = (3/2)Tₑ + ½mₑu∥²/e [eV] at the bottom of a surface's energy axis; of a
+# (T, u_d) surface at u_d = 0. `mean_energy_floor` reads it.
+lowest_mean_energy(rrcs::Electron_RRCs) = lowest_mean_energy(rrcs.Kerg_ela)
+lowest_mean_energy(rrc::RRC_EoverP_Erg) = first(rrc.Erg_eV)
+lowest_mean_energy(rrc::RRC_T_ud{FT}) where {FT} = FT(1.5) * first(rrc.T_eV)
+
 """
     update_rate_jacobian!(RP, reaction, out) -> out
 
-Write `∂ν/∂Tₑ = n_H2_gas · (3/2) · ∂K/∂Ē` for one `(E/p, Ē)` surface into `out`.
+Write `∂ν/∂Tₑ` at fixed `u∥` for one electron surface into `out`: `n_H2_gas · (3/2) · ∂K/∂Ē` for
+an `(E/p, Ē)` surface, `n_H2_gas · ∂K/∂T` for a `(T, u_d)` one.
 
 The `3/2` is `∂Ē/∂Tₑ` for `Ē = 3/2·Tₑ + ½mₑu∥²/e` at fixed `u`. Being constant is what
 makes this one batched derivative evaluation per surface, at roughly the cost of the
@@ -672,8 +701,11 @@ instead of reporting a false dependence. Not a corner case:
 `apply_electron_density_boundary_conditions!` puts every node outside the wall at
 `Ē = 0`.
 """
+update_rate_jacobian!(RP::RAPID{FT}, reaction::Symbol, out::AbstractMatrix{FT}) where {FT <: AbstractFloat} =
+    update_rate_jacobian!(RP, getfield(RP.eRRCs, reaction), reaction, out)
+
 function update_rate_jacobian!(
-        RP::RAPID{FT}, reaction::Symbol, out::AbstractMatrix{FT}
+        RP::RAPID{FT}, ::RRC_EoverP_Erg, reaction::Symbol, out::AbstractMatrix{FT}
     ) where {FT <: AbstractFloat}
     # Clamp on the Ē axis only. E/p carries no Tₑ dependence, so the interpolant
     # clamps it exactly as the value path does and nothing needs masking there.
@@ -690,6 +722,17 @@ function update_rate_jacobian!(
     @. out = ifelse(
         mean_Ke_eV == Ē_query, out * RP.plasma.n_H2_gas * FT(1.5), zero(FT)
     )
+    return out
+end
+
+# Temperature is this surface's own axis: no chain rule, and the same mask outside it.
+function update_rate_jacobian!(
+        RP::RAPID{FT}, rrc::RRC_T_ud, ::Symbol, out::AbstractMatrix{FT}
+    ) where {FT <: AbstractFloat}
+    pla = RP.plasma
+    T_query = clamp.(pla.Te_eV, first(rrc.T_eV), last(rrc.T_eV))
+    rate_derivative!(out, TabulatedRate(rrc), ElectronDriftContext(T_query, abs.(pla.ue_para)))
+    @. out = ifelse(pla.Te_eV == T_query, out * pla.n_H2_gas, zero(FT))
     return out
 end
 

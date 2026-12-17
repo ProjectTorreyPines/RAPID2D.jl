@@ -21,9 +21,22 @@ electron impact on H₂ so far.
 struct KineticClosure <: RateClosure end
 
 """
-    MaxwellianClosure()
+    MaxwellianClosure(; drift_weighted_momentum = true)
 
 The traditional closure: averaged over a Maxwellian, or a shifted Maxwellian, at the colliding
 species' temperature (fits and (T, u_d) tables).
+
+`drift_weighted_momentum` chooses the electron–H₂ momentum-transfer coefficient: weighted by the
+parallel velocity, ⟨σ v v∥⟩/u∥, as in the kinetic tables (`true`), or the conventional average ⟨σ v⟩
+(`false`).
 """
-struct MaxwellianClosure <: RateClosure end
+@kwdef struct MaxwellianClosure <: RateClosure
+    drift_weighted_momentum::Bool = true
+end
+
+"""
+    ElectronTableClosure
+
+The closures the electron–H₂ tables exist in ([`Electron_RRCs`](@ref)).
+"""
+const ElectronTableClosure = Union{KineticClosure, MaxwellianClosure}

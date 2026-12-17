@@ -107,10 +107,20 @@ ladder_rates(::Hydrogen, ::MaxwellianClosure, ::Type{FT}) where {FT <: AbstractF
     (HYDHEL_2_1_5.source, HYDHEL_2_1_8.source),
 )
 
-# The data each closure has for a process: electron impact on H₂ from the kinetic (E/p, Ē) tables,
-# the rest from Maxwellian fits and tables; a rate or energy for another closure is one more method
-electron_table(sources::RateSources, name::Symbol) =
-    RateData(TabulatedRate(getfield(sources.eRRCs, name)), SameForIsotopes(), "eRRCs_EoverP_Erg.h5 $name")
+# The data each closure has for a process: electron impact on H₂ from the kinetic (E/p, Ē) or the
+# shifted-Maxwellian (T, u_d) tables, the rest from Maxwellian fits and tables; a rate or energy for
+# another closure is one more method
+function electron_surface(sources::RateSources, closure::ElectronTableClosure, name::Symbol)
+    loaded = sources.eRRCs.closure
+    loaded === closure || throw(
+        ArgumentError("the electron tables loaded are $loaded's, the species list asks for $closure's: pass both the same `closures`")
+    )
+    return TabulatedRate(getfield(sources.eRRCs, name))
+end
+electron_file(::KineticClosure) = "eRRCs_EoverP_Erg.h5"
+electron_file(::MaxwellianClosure) = "eRRCs_T_ud.h5"
+electron_table(sources::RateSources, closure::ElectronTableClosure, name::Symbol) =
+    RateData(electron_surface(sources, closure, name), SameForIsotopes(), "$(electron_file(closure)) $name")
 ion_table(sources::RateSources, name::Symbol) =
     RateData(TabulatedRate(getfield(sources.iRRCs, name)), EqualVelocity(Protium()), "iRRCs_T_ud.h5 $name")
 electron_fit(sources::RateSources, fit::JanevFit; fraction = 1) =
@@ -125,7 +135,7 @@ process_label(::H2Ionization) = :iz
 stoichiometry(::H2Ionization) =
     (Particles.electron => 1, Particles.H2[0] => 1) => (Particles.electron => 2, Particles.H2[1] => 1)
 producer(::H2Ionization) = ElectronSolve()
-rate_data(::H2Ionization, ::KineticClosure, sources::RateSources) = electron_table(sources, :K_iz)
+rate_data(::H2Ionization, closure::ElectronTableClosure, sources::RateSources) = electron_table(sources, closure, :K_iz)
 electron_energy(::H2Ionization, ::RateClosure, sources::RateSources) =
     EventEnergy(sources.constants.iz_erg_eV * sources.constants.ee)
 
@@ -135,7 +145,8 @@ process_label(::H2DissociativeIonization) = :diz
 stoichiometry(::H2DissociativeIonization) =
     (Particles.electron => 1, Particles.H2[0] => 1) => (Particles.electron => 2, Particles.H[1] => 1, Particles.H[0] => 1)
 producer(::H2DissociativeIonization) = ElectronSolve()
-rate_data(::H2DissociativeIonization, ::KineticClosure, sources::RateSources) = electron_table(sources, :K_diss_iz)
+rate_data(::H2DissociativeIonization, closure::ElectronTableClosure, sources::RateSources) =
+    electron_table(sources, closure, :K_diss_iz)
 electron_energy(::H2DissociativeIonization, ::RateClosure, sources::RateSources) =
     EventEnergy(sources.constants.diss_iz_erg_eV * sources.constants.ee)
 
@@ -145,9 +156,10 @@ process_label(::H2DissociativeExcitation) = :dex
 stoichiometry(::H2DissociativeExcitation) =
     (Particles.electron => 1, Particles.H2[0] => 1) => (Particles.electron => 1, Particles.H[0] => 2)
 producer(::H2DissociativeExcitation) = ElectronSolve()
-rate_data(::H2DissociativeExcitation, ::KineticClosure, sources::RateSources) = electron_table(sources, :K_diss_exc)
-electron_energy(::H2DissociativeExcitation, ::KineticClosure, sources::RateSources) =
-    ContinuousPower(TabulatedRate(sources.eRRCs.Kerg_diss_exc))
+rate_data(::H2DissociativeExcitation, closure::ElectronTableClosure, sources::RateSources) =
+    electron_table(sources, closure, :K_diss_exc)
+electron_energy(::H2DissociativeExcitation, closure::ElectronTableClosure, sources::RateSources) =
+    ContinuousPower(electron_surface(sources, closure, :Kerg_diss_exc))
 
 # ── electron impact on H₂⁺ ──────────────────────────────────────────────────────────────
 

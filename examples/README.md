@@ -38,7 +38,7 @@ emission, and with `--presentation` only the movie for slides.
 
 | script | physics |
 |---|---|
-| `composite_waveform.jl` | electron growth rate, drift and temperature under a prescribed E(t), from electron–H₂ collisions alone: the RAPID2D result of Fig. 7 in the [Nuclear Fusion paper](https://doi.org/10.1088/1741-4326/aec894) |
+| `composite_waveform.jl` | electron growth rate, drift and temperature under a prescribed E(t), from electron–H₂ collisions alone, with the kinetic and the Maxwellian closures: the RAPID2D results of Fig. 7 in the [Nuclear Fusion paper](https://doi.org/10.1088/1741-4326/aec894) |
 | `current_diffusion.jl` | inductive current rise in a current filament, compared with an L/R circuit |
 | `ohmic_heating.jl` | Ohmic heating with Coulomb collisions, compared with 0D theory |
 | `closed_surface_current.jl` | current on closed flux surfaces whose conductivity varies along each surface |

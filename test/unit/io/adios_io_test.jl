@@ -394,3 +394,19 @@ end
         @test adiosBP_to_snap0D(bp2)[1].coils_I == [1.0, 2.0]
     end
 end
+
+@testitem "write_to_adiosBP!: a Bool, which ADIOS2 has no type for, is written as 0 or 1" begin
+    using RAPID2D: write_to_adiosBP!, adios_load
+
+    struct NestedChoice
+        on::Bool
+        off::Bool
+        x::Float64
+    end
+    mktempdir() do dir
+        bp = joinpath(dir, "choice.bp")
+        write_to_adiosBP!(bp, (; a = NestedChoice(true, false, 2.5)))
+        d = adios_load(bp)
+        @test only(d["a/on"]) == 1 && only(d["a/off"]) == 0 && only(d["a/x"]) == 2.5
+    end
+end

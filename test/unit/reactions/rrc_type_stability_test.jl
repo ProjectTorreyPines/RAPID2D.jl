@@ -100,7 +100,7 @@ end
     @test (lo, hi) == erg_axis_bounds(RP, :K_iz)
 
     # A non-`(E/p, Ē)` surface is a caller error, not a silent zero.
-    @test_throws ArgumentError erg_axis_bounds(RP, :Dissoc_Ionz_legacy)
+    @test_throws ArgumentError erg_axis_bounds(RP, :Halpha)
 end
 
 @testitem "RRC accessors: the Ē-axis clamp broadcast is not run on abstract scalars" setup = [TypeStabilityFixtures] begin

@@ -137,7 +137,9 @@ Contains simulation configuration parameters.
     # assembled by `initialize!` into `RP.species`; `nothing` for none
     species::Union{Nothing, Tuple} = nothing
     hydrogen::AbstractHydrogenIsotope = Protium()   # the hydrogen isotope of the species
-    closures::Tuple = (KineticClosure(), MaxwellianClosure())   # rate closures, by preference
+    # Rate closures, by preference: a process takes its rate from the first one it has data in, the electron–H₂
+    # collisions among them. `(MaxwellianClosure(),)` runs on a shifted Maxwellian throughout.
+    closures::Tuple = (KineticClosure(), MaxwellianClosure())
     processes::Tuple = ()                           # reaction and collision processes beyond the catalog
     rates::Tuple = ()                               # `label => rate model` pairs replacing the catalog's
 end
@@ -1849,7 +1851,7 @@ mutable struct RAPID{FT <: AbstractFloat}
         reactions = ReactionState{FT}(dims = dims)
 
         # Initialize empty containers
-        eRRC = load_electron_RRCs()
+        eRRC = load_electron_RRCs(config.closures)
         iRRC = load_H2_Ion_RRCs()
         tElap = Dict{Symbol, Float64}()
 
