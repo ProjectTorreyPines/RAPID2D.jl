@@ -113,7 +113,7 @@ ladder_rates(::Hydrogen, ::MaxwellianClosure, ::Type{FT}) where {FT <: AbstractF
 function electron_surface(sources::RateSources, closure::ElectronTableClosure, name::Symbol)
     loaded = sources.eRRCs.closure
     loaded === closure || throw(
-        ArgumentError("the electron tables loaded are $loaded's, the species list asks for $closure's: pass both the same `closures`")
+        ArgumentError("the electron tables loaded are $loaded's, the species list asks for $closure's: pass both the same closures")
     )
     return TabulatedRate(getfield(sources.eRRCs, name))
 end

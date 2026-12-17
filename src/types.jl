@@ -137,9 +137,11 @@ Contains simulation configuration parameters.
     # assembled by `initialize!` into `RP.species`; `nothing` for none
     species::Union{Nothing, Tuple} = nothing
     hydrogen::AbstractHydrogenIsotope = Protium()   # the hydrogen isotope of the species
-    # Rate closures, by preference: a process takes its rate from the first one it has data in, the electron–H₂
-    # collisions among them. `(MaxwellianClosure(),)` runs on a shifted Maxwellian throughout.
-    closures::Tuple = (KineticClosure(), MaxwellianClosure())
+    # How the reaction rates are averaged over the colliding particles, by preference: a process takes its rate
+    # from the first closure it has data in, the electron–H₂ collisions among them. `(MaxwellianClosure(),)`
+    # runs on a shifted Maxwellian throughout.
+    reaction_rate_closures::Tuple = (KineticClosure(), MaxwellianClosure())
+    closures::Union{Nothing, Tuple} = nothing      # deprecated name of `reaction_rate_closures`
     processes::Tuple = ()                           # reaction and collision processes beyond the catalog
     rates::Tuple = ()                               # `label => rate model` pairs replacing the catalog's
 end
@@ -1834,6 +1836,10 @@ mutable struct RAPID{FT <: AbstractFloat}
     # Primary constructor - from config
     function RAPID{FT}(config::SimulationConfig{FT}) where {FT <: AbstractFloat}
         # Get grid dimensions
+        if !isnothing(config.closures)   # deprecated name: remove with the field
+            Base.depwarn("`closures` is deprecated, use `reaction_rate_closures`", :SimulationConfig; force = true)
+            config.reaction_rate_closures = config.closures
+        end
         NR, NZ = config.NR, config.NZ
         dims = (NR, NZ)
 
@@ -1851,7 +1857,7 @@ mutable struct RAPID{FT <: AbstractFloat}
         reactions = ReactionState{FT}(dims = dims)
 
         # Initialize empty containers
-        eRRC = load_electron_RRCs(config.closures)
+        eRRC = load_electron_RRCs(config.reaction_rate_closures)
         iRRC = load_H2_Ion_RRCs()
         tElap = Dict{Symbol, Float64}()
 

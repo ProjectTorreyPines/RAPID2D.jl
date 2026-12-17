@@ -258,6 +258,8 @@ first file for a [`KineticClosure`](@ref), (T, u_d) surfaces from the second for
 - `reference_T_gas_eV`: the gas temperature [eV] at which the kinetic table's pressure is a
   density, `N = p/(T e)`: the `E/p` axis is `E/N` at it. The file's scalar dataset of the same
   name, required; `NaN` in a Maxwellian closure, whose tables have no E/p axis
+- `mean_energy_floor_eV`: the lowest mean energy [eV] of the electron–H₂ surfaces, read once
+  here so that [`mean_energy_floor`](@ref) is a field read in the step
 
 Three ledgers, three weightings of the same `⟨σv⟩` average. See
 `internal/docs/src/notes/design/bd-2026-08-governing-equations.md` §2 — read it before
@@ -304,6 +306,8 @@ struct Electron_RRCs{
 
     # ── the E/p axis is E/N at this gas temperature [eV]: N = p / (reference_T_gas_eV e)
     reference_T_gas_eV::FT
+    # ── the bottom of the surfaces' energy axis [eV]
+    mean_energy_floor_eV::FT
 
     # ── particle ledger [m³/s] — count EVENTS
     K_iz::E
@@ -387,7 +391,7 @@ struct Electron_RRCs{
         FT = eltype(K_iz.raw_data)  # Determine the floating-point type from the data
 
         return new{FT, typeof(closure), typeof(K_iz), typeof(Halpha)}(
-            closure, FT(reference_T_gas_eV),
+            closure, FT(reference_T_gas_eV), FT(lowest_mean_energy(Kerg_ela)),
             K_iz, K_diss_iz, K_exc, K_diss_exc,
             K_mom, K_mom_by_ela, K_mom_by_exc, K_mom_by_diss_exc,
             K_mom_by_iz, K_mom_by_diss_iz,
@@ -677,8 +681,7 @@ function erg_axis_bounds(rrcs::AbstractSpeciesRRCs, reaction::Symbol)
 end
 
 # The mean energy Ē = (3/2)Tₑ + ½mₑu∥²/e [eV] at the bottom of a surface's energy axis; of a
-# (T, u_d) surface at u_d = 0. `mean_energy_floor` reads it.
-lowest_mean_energy(rrcs::Electron_RRCs) = lowest_mean_energy(rrcs.Kerg_ela)
+# (T, u_d) surface at u_d = 0. `Electron_RRCs` stores it as `mean_energy_floor_eV`.
 lowest_mean_energy(rrc::RRC_EoverP_Erg) = first(rrc.Erg_eV)
 lowest_mean_energy(rrc::RRC_T_ud{FT}) where {FT} = FT(1.5) * first(rrc.T_eV)
 

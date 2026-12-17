@@ -1,14 +1,14 @@
 export RateClosure, KineticClosure, MaxwellianClosure
 
 # How a reaction's rate is averaged over the distribution of the colliding particles: the choice
-# `config.closures` holds. Included before `types.jl`.
+# `config.reaction_rate_closures` holds. Included before `types.jl`.
 
 """
     RateClosure
 
 How a rate coefficient is averaged over the distribution of the colliding particles. A process
 provides its rate in a closure by a method of `rate_data`; a run takes, for each process, the
-first closure in `config.closures` the process has data in.
+first closure in `config.reaction_rate_closures` the process has data in.
 """
 abstract type RateClosure end
 

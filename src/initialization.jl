@@ -476,7 +476,7 @@ function load_H2_Ion_RRCs()
 end
 
 function initialize_RRCs!(RP::RAPID{FT}) where {FT <: AbstractFloat}
-    RP.eRRCs = load_electron_RRCs(RP.config.closures)
+    RP.eRRCs = load_electron_RRCs(RP.config.reaction_rate_closures)
     RP.iRRCs = load_H2_Ion_RRCs()
     return RP
 end
@@ -753,7 +753,7 @@ function initialize_species!(RP::RAPID{FT}) where {FT <: AbstractFloat}
     end
     sys = assemble_species_system(
         config.species, config.hydrogen, config.constants, RP.eRRCs, RP.iRRCs;
-        closures = config.closures, processes = config.processes, rates = config.rates,
+        closures = config.reaction_rate_closures, processes = config.processes, rates = config.rates,
     )
     RP.species = sys
     # the step moves its species as the list has them (masses, labels, isotope), and the store

@@ -638,15 +638,16 @@ every coefficient and it stops meaning anything.
 
 **A function barrier, not a convenience.** `RAPID.eRRCs` is declared as the abstract
 `AbstractSpeciesRRCs{FT}`, and one `Any` scalar inside a `@.` costs the fused kernel its
-specialization; read in a method on the surface, the floor is a concrete `FT`.
+specialization; asserted here, the floor is a concrete `FT`. It is a stored field, not a method
+on the surface: a call dispatched on the tables' long concrete type costs microseconds.
 Hoisting also avoids the `first` trap: `Number` is iterable, so `first` under `@.` would
 dot into `first.(Erg_eV)` — the identity on a vector, not a scalar floor.
 
-Read off `Kerg_ela`, but it is every surface's floor: all of them share the one energy axis
-the constructor read.
+Read off `Kerg_ela` by the constructor, but it is every surface's floor: all of them share the
+one energy axis it read.
 """
 @inline mean_energy_floor(RP::RAPID{FT}) where {FT <: AbstractFloat} =
-    lowest_mean_energy(RP.eRRCs)::FT
+    RP.eRRCs.mean_energy_floor_eV::FT
 
 """
     cold_target_factor(Ē, T_gas_eV, Ē_floor)

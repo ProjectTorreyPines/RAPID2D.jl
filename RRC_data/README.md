@@ -42,7 +42,7 @@ The unit and meaning of each dataset are stored in the files as HDF5 attributes.
 A run uses the kinetic table unless its configuration says otherwise:
 
 ```julia
-config = SimulationConfig{Float64}(closures = (MaxwellianClosure(),))   # shifted Maxwellian
+config = SimulationConfig{Float64}(reaction_rate_closures = (MaxwellianClosure(),))   # shifted Maxwellian
 ```
 
 The momentum-transfer coefficient $K_\mathrm{mom}$ is weighted by the parallel velocity,
@@ -50,5 +50,5 @@ $\langle\sigma v v_\parallel\rangle/u_\parallel$, in both tables. The convention
 $\langle\sigma v\rangle$ is available for the shifted Maxwellian:
 
 ```julia
-closures = (MaxwellianClosure(drift_weighted_momentum = false),)
+reaction_rate_closures = (MaxwellianClosure(drift_weighted_momentum = false),)
 ```

@@ -19,7 +19,8 @@
         config = SimulationConfig{Float64}(;
             manual = RAPID2D.ManualSetup{Float64}(R = (0.99, 1.01), Z = (-0.01, 0.01), BR = 0.0, BZ = 0.0, Eϕ = 1.5),
             NR = 8, NZ = 8, R0B0 = 1.0, prefilled_gas_pressure = 5.0e-3, dt, t_end_s,
-            snap0D_Δt_s = 1.0, snap2D_Δt_s = 1.0, Output_path = mktempdir(; cleanup = false), closures,
+            snap0D_Δt_s = 1.0, snap2D_Δt_s = 1.0, Output_path = mktempdir(; cleanup = false),
+            reaction_rate_closures = closures,
         )
         RP = RAPID{Float64}(config)
         RP.flags.Atomic_Collision = true
@@ -203,4 +204,12 @@ end
     @test 2.0e6 < u_weighted < 2.4e6
     @test 1.7e6 < u_unweighted < 2.1e6
     @test 25 < T_unweighted < T_weighted < 33
+end
+
+@testitem "The old option name `closures` still works, with a deprecation warning" begin
+    using RAPID2D
+    config = SimulationConfig{Float64}(; NR = 8, NZ = 8, closures = (MaxwellianClosure(),))
+    RP = @test_logs (:warn, r"reaction_rate_closures") match_mode = :any RAPID{Float64}(config)
+    @test RP.config.reaction_rate_closures === (MaxwellianClosure(),)
+    @test RP.eRRCs.closure === MaxwellianClosure()
 end

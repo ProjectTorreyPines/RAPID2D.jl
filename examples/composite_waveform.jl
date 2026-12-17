@@ -34,7 +34,7 @@ function run_waveform(closures, out)
         manual = ManualSetup{Float64}(R = (0.99, 1.01), Z = (-0.01, 0.01), BR = 0.0, BZ = 0.0, Eϕ = electric_field(0.0)),
         NR = 10, NZ = 10, R0B0 = 1.0, prefilled_gas_pressure = GAS_PRESSURE,
         dt = 1.0e-6, t_end_s = 5.0e-3, snap0D_Δt_s = 10.0e-6, snap2D_Δt_s = 1.0e-3,
-        Output_path = out, closures,
+        Output_path = out, reaction_rate_closures = closures,
     )
     RP = setup(
         config;

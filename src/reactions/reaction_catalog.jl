@@ -246,7 +246,7 @@ producer are methods of the process ([`process_label`](@ref), [`stoichiometry`](
 [`producer`](@ref)); its rate and its electrons' energy are methods of the process and a
 [`RateClosure`](@ref) ([`rate_data`](@ref), [`electron_energy`](@ref)). A new reaction is a type
 with these methods; a new source for an existing rate is a method for another closure, taken
-wherever `config.closures` prefers it.
+wherever `config.reaction_rate_closures` prefers it.
 """
 abstract type ReactionProcess end
 
@@ -495,7 +495,7 @@ function assemble_species_system(
     ) where {FT <: AbstractFloat}
     registry = build_registry(list, iso, constants)
     sources = RateSources(eRRCs, iRRCs, constants)
-    all(c -> c isa RateClosure, closures) || throw(ArgumentError("`config.closures` takes rate closures, got $closures"))
+    all(c -> c isa RateClosure, closures) || throw(ArgumentError("`config.reaction_rate_closures` takes rate closures, got $closures"))
     all(p -> p isa Process, processes) ||
         throw(ArgumentError("`config.processes` takes reaction and collision processes, got $processes"))
     catalog = (HYDROGEN_PROCESSES..., element_ladders(list)..., processes...)
