@@ -55,12 +55,12 @@ end
 out = output_dir("composite_waveform")
 runs = [
     (
-        label = "kinetic closure", color = "#E69F00", style = :solid,
+        label = "RAPID2D (kinetic closure)", color = "#E69F00", style = :solid,
         snaps = run_waveform((KineticClosure(), MaxwellianClosure()), joinpath(out, "kinetic_closure")),
     ),
     (
         # momentum transfer as the conventional average ⟨σv⟩, as in the paper's figure
-        label = "Maxwellian closure", color = "#009E73", style = :dashdot,
+        label = "RAPID2D (Maxwellian closure)", color = "#009E73", style = :dashdot,
         snaps = run_waveform((MaxwellianClosure(drift_weighted_momentum = false),), joinpath(out, "maxwellian_closure")),
     ),
 ]
@@ -69,7 +69,7 @@ println("end of the E/p = 300 flat top")
 for (; label, snaps) in runs
     s = snaps[argmin(abs.(snaps.time_s .- 3.0e-3))]
     @printf(
-        "  %-18s growth rate %.2f ms⁻¹ | |u∥| %.2f × 10⁶ m/s | Tₑ %.1f eV\n",
+        "  %-29s growth rate %.2f ms⁻¹ | |u∥| %.2f × 10⁶ m/s | Tₑ %.1f eV\n",
         label, s.eGrowth_rate * 1.0e-3, abs(s.ue_para) * 1.0e-6, s.Te_eV,
     )
 end

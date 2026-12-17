@@ -107,7 +107,7 @@ ladder_rates(::Hydrogen, ::MaxwellianClosure, ::Type{FT}) where {FT <: AbstractF
     (HYDHEL_2_1_5.source, HYDHEL_2_1_8.source),
 )
 
-# The data each closure has for a process: electron impact on H₂ from the kinetic (E/p, Ē) or the
+# The data each closure has for a process: electron impact on H₂ from the kinetic-closure (E/p, Ē) or the
 # shifted-Maxwellian (T, u_d) tables, the rest from Maxwellian fits and tables; a rate or energy for
 # another closure is one more method
 function electron_surface(sources::RateSources, closure::ElectronTableClosure, name::Symbol)

@@ -632,7 +632,7 @@ end
 """
     mean_energy_floor(RP) -> FT
 
-The lowest mean energy of the electron tables [eV]: the bottom of a kinetic table's `Ē` axis, or
+The lowest mean energy of the electron tables [eV]: the bottom of a kinetic-closure table's `Ē` axis, or
 (3/2)T at the bottom of a (T, u_d) table's. Below it the interpolant's `ClampExtrap` freezes
 every coefficient and it stops meaning anything.
 

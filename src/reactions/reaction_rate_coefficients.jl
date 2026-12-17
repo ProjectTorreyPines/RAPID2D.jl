@@ -255,7 +255,7 @@ first file for a [`KineticClosure`](@ref), (T, u_d) surfaces from the second for
 # Fields
 
 - `closure`: the [`ElectronTableClosure`](@ref) of the electron–H₂ surfaces
-- `reference_T_gas_eV`: the gas temperature [eV] at which the kinetic table's pressure is a
+- `reference_T_gas_eV`: the gas temperature [eV] at which the kinetic-closure table's pressure is a
   density, `N = p/(T e)`: the `E/p` axis is `E/N` at it. The file's scalar dataset of the same
   name, required; `NaN` in a Maxwellian closure, whose tables have no E/p axis
 - `mean_energy_floor_eV`: the lowest mean energy [eV] of the electron–H₂ surfaces, read once

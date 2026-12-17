@@ -27,7 +27,7 @@ The traditional closure: averaged over a Maxwellian, or a shifted Maxwellian, at
 species' temperature (fits and (T, u_d) tables).
 
 `drift_weighted_momentum` chooses the electron–H₂ momentum-transfer coefficient: weighted by the
-parallel velocity, ⟨σ v v∥⟩/u∥, as in the kinetic tables (`true`), or the conventional average ⟨σ v⟩
+parallel velocity, ⟨σ v v∥⟩/u∥, as in the kinetic-closure table (`true`), or the conventional average ⟨σ v⟩
 (`false`).
 """
 @kwdef struct MaxwellianClosure <: RateClosure
