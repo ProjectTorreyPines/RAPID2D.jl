@@ -84,10 +84,11 @@ end
     # what is read off the (T, u_d) file whatever the closure is the same
     @test maxwellian.Halpha.raw_data == kinetic.Halpha.raw_data
 
-    # the closure is the last type parameter: the three of 0.2.0 keep their places
+    # the type parameters are those of 0.2.0: the surfaces' types, not the closure
     @test kinetic isa Electron_RRCs{Float64, <:RRC_EoverP_Erg, <:RRC_T_ud}
-    @test kinetic isa Electron_RRCs{Float64, <:Any, <:Any, KineticClosure}
-    @test maxwellian isa Electron_RRCs{Float64, <:RRC_T_ud, <:RRC_T_ud, MaxwellianClosure}
+    @test maxwellian isa Electron_RRCs{Float64, <:RRC_T_ud, <:RRC_T_ud}
+    @test load_electron_RRCs((MaxwellianClosure(drift_weighted_momentum = false),)).closure ===
+        MaxwellianClosure(drift_weighted_momentum = false)
 
     struct OtherClosure <: RAPID2D.RateClosure end
     @test_throws "electron–H₂" load_electron_RRCs((OtherClosure(),))

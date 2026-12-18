@@ -243,7 +243,7 @@ mutable struct RRC_T_ud_gFac{FT <: AbstractFloat, D <: AbstractArray{FT, 3}, I} 
 end
 
 """
-    Electron_RRCs{FT, E, T, C} <: AbstractSpeciesRRCs{FT}
+    Electron_RRCs{FT, E, T} <: AbstractSpeciesRRCs{FT}
     Electron_RRCs(EoverP_Erg_file, T_ud_file, closure = KineticClosure())
 
 Container for electron-related reaction rate coefficient models.
@@ -298,11 +298,10 @@ Never form `Kerg_x/K_x` at runtime: the DISS pair is deliberately asymmetric and
 - `Recomb_H2Ion`: Rate coefficient for H2+ recombination
 - `Recomb_H3Ion`: Rate coefficient for H3+ recombination
 """
-struct Electron_RRCs{
-        FT <: AbstractFloat, E <: Union{RRC_EoverP_Erg{FT}, RRC_T_ud{FT}}, T <: RRC_T_ud{FT}, C <: ElectronTableClosure,
-    } <: AbstractSpeciesRRCs{FT}
-    # ── how the electron–H₂ surfaces `E` are averaged
-    closure::C
+struct Electron_RRCs{FT <: AbstractFloat, E <: Union{RRC_EoverP_Erg{FT}, RRC_T_ud{FT}}, T <: RRC_T_ud{FT}} <: AbstractSpeciesRRCs{FT}
+    # ── how the electron–H₂ surfaces `E` are averaged. Not a type parameter: `E` already
+    # tells the two apart, and only the setup reads it
+    closure::ElectronTableClosure
 
     # ── the E/p axis is E/N at this gas temperature [eV]: N = p / (reference_T_gas_eV e)
     reference_T_gas_eV::FT
@@ -390,7 +389,7 @@ struct Electron_RRCs{
 
         FT = eltype(K_iz.raw_data)  # Determine the floating-point type from the data
 
-        return new{FT, typeof(K_iz), typeof(Halpha), typeof(closure)}(
+        return new{FT, typeof(K_iz), typeof(Halpha)}(
             closure, FT(reference_T_gas_eV), FT(lowest_mean_energy(Kerg_ela)),
             K_iz, K_diss_iz, K_exc, K_diss_exc,
             K_mom, K_mom_by_ela, K_mom_by_exc, K_mom_by_diss_exc,
