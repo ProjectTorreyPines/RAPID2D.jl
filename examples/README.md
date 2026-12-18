@@ -38,6 +38,7 @@ emission, and with `--presentation` only the movie for slides.
 
 | script | physics |
 |---|---|
+| `composite_waveform.jl` | electron growth rate, drift and temperature under a prescribed E(t), from electron–H₂ collisions alone, with the kinetic and the Maxwellian closures: the RAPID2D results of Fig. 7 in the [Nuclear Fusion paper](https://doi.org/10.1088/1741-4326/aec894) |
 | `current_diffusion.jl` | inductive current rise in a current filament, compared with an L/R circuit |
 | `ohmic_heating.jl` | Ohmic heating with Coulomb collisions, compared with 0D theory |
 | `closed_surface_current.jl` | current on closed flux surfaces whose conductivity varies along each surface |
@@ -97,7 +98,8 @@ A callback that changes the plasma state (densities, temperatures, velocities) m
 `RAPID2D.update_transport_quantities!(RP)` afterwards, so that the next step uses the rates and
 transport coefficients of the new state.
 
-`townsend_avalanche.jl` uses plain functions as callbacks.
+`townsend_avalanche.jl` uses plain functions as callbacks. `composite_waveform.jl` prescribes the
+electric field from one, by writing `RP.fields.Eϕ_presc` before each step.
 
 ## Shared functions
 

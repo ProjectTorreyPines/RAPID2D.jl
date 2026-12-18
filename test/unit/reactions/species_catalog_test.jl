@@ -222,7 +222,11 @@ end
     RAPID2D.rate_data(::ToyDissociation, ::KineticClosure, ::RateSources) = RateData(ConstantRate(2.0e-14), SameForIsotopes(), "toy table")
     toy = entry(assemble(; processes = (ToyDissociation(),)), :toy)
     @test toy.closure === KineticClosure() && toy.rate === ConstantRate(2.0e-14) && toy.source == "toy table"
-    toy = entry(assemble(; processes = (ToyDissociation(),), closures = (MaxwellianClosure(), KineticClosure())), :toy)
+    closures = (MaxwellianClosure(), KineticClosure())
+    sys = assemble_species_system(
+        list, Protium(), constants, load_electron_RRCs(closures), iRRCs; processes = (ToyDissociation(),), closures,
+    )
+    toy = entry(sys, :toy)
     @test toy.closure === MaxwellianClosure() && toy.rate === ConstantRate(1.0e-14)
 
     # a closure no process has data in leaves the active ones without a rate: refused

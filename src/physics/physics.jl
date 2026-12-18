@@ -632,20 +632,22 @@ end
 """
     mean_energy_floor(RP) -> FT
 
-The bottom of the rate tables' `Ē` axis [eV] — below it `RRC_EoverP_Erg`'s
-`ClampExtrap` freezes every coefficient and the interpolant stops meaning anything.
+The lowest mean energy of the electron tables [eV]: the bottom of a kinetic-closure table's `Ē` axis, or
+(3/2)T at the bottom of a (T, u_d) table's. Below it the interpolant's `ClampExtrap` freezes
+every coefficient and it stops meaning anything.
 
 **A function barrier, not a convenience.** `RAPID.eRRCs` is declared as the abstract
 `AbstractSpeciesRRCs{FT}`, and one `Any` scalar inside a `@.` costs the fused kernel its
-specialization; read through [`erg_axis_bounds`](@ref), the floor is a concrete `FT`.
+specialization; asserted here, the floor is a concrete `FT`. It is a stored field, not a method
+on the surface: a call dispatched on the tables' long concrete type costs microseconds.
 Hoisting also avoids the `first` trap: `Number` is iterable, so `first` under `@.` would
 dot into `first.(Erg_eV)` — the identity on a vector, not a scalar floor.
 
-Read off `Kerg_ela`, but it is every surface's floor: all of them share the one
-`Erg_eV` vector the constructor read.
+Read off `Kerg_ela` by the constructor, but it is every surface's floor: all of them share the
+one energy axis it read.
 """
 @inline mean_energy_floor(RP::RAPID{FT}) where {FT <: AbstractFloat} =
-    first(erg_axis_bounds(RP, :Kerg_ela))
+    RP.eRRCs.mean_energy_floor_eV::FT
 
 """
     cold_target_factor(Ē, T_gas_eV, Ē_floor)

@@ -199,7 +199,8 @@ function _adios_put_recursive!(Afile::AdiosFile, data, data_name::AbstractString
         if field_type <: Union{AbstractString, Number, AbstractArray{<:Number}}
             # Direct write for primitive types and arrays
             if field_type <: Union{AbstractString, Number}
-                adios_put!(Afile, new_path, field_value; global_value = true)
+                # ADIOS2 has no Bool: 0 or 1
+                adios_put!(Afile, new_path, field_value isa Bool ? UInt8(field_value) : field_value; global_value = true)
             else
                 adios_put!(Afile, new_path, field_value)
             end

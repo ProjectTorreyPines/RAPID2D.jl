@@ -451,12 +451,21 @@ function set_RZ_B_E_from_file!(RP::RAPID{FT}, dir_path::String = "") where {FT <
     return RP
 end
 
-function load_electron_RRCs()
+"""
+    load_electron_RRCs(closures = (KineticClosure(), MaxwellianClosure())) -> Electron_RRCs
+
+The package's electron tables, with the electron–H₂ collisions in the first of `closures` they
+exist in.
+"""
+function load_electron_RRCs(closures::Tuple = (KineticClosure(), MaxwellianClosure()))
+    i = findfirst(c -> c isa ElectronTableClosure, closures)
+    isnothing(i) && throw(
+        ArgumentError("none of the closures $closures has electron–H₂ tables: give `KineticClosure()` or `MaxwellianClosure()`")
+    )
     RRC_data_dir = joinpath(dirname(@__DIR__), "RRC_data")
     eRRCs_EoverP_Erg_file = joinpath(RRC_data_dir, "eRRCs_EoverP_Erg.h5")
     eRRCs_T_ud_file = joinpath(RRC_data_dir, "eRRCs_T_ud.h5")
-    eRRCs = Electron_RRCs(eRRCs_EoverP_Erg_file, eRRCs_T_ud_file)
-    return eRRCs
+    return Electron_RRCs(eRRCs_EoverP_Erg_file, eRRCs_T_ud_file, closures[i])
 end
 
 function load_H2_Ion_RRCs()
@@ -467,7 +476,7 @@ function load_H2_Ion_RRCs()
 end
 
 function initialize_RRCs!(RP::RAPID{FT}) where {FT <: AbstractFloat}
-    RP.eRRCs = load_electron_RRCs()
+    RP.eRRCs = load_electron_RRCs(RP.config.reaction_rate_closures)
     RP.iRRCs = load_H2_Ion_RRCs()
     return RP
 end
@@ -744,7 +753,7 @@ function initialize_species!(RP::RAPID{FT}) where {FT <: AbstractFloat}
     end
     sys = assemble_species_system(
         config.species, config.hydrogen, config.constants, RP.eRRCs, RP.iRRCs;
-        closures = config.closures, processes = config.processes, rates = config.rates,
+        closures = config.reaction_rate_closures, processes = config.processes, rates = config.rates,
     )
     RP.species = sys
     # the step moves its species as the list has them (masses, labels, isotope), and the store

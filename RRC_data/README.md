@@ -5,7 +5,7 @@ HDF5 tables of the rate coefficients used by RAPID2D, which loads them when a ru
 | file | contents | function of | grid |
 |---|---|---|---|
 | `eRRCs_EoverP_Erg.h5` | electron–H₂ collisions, averaged over non-Maxwellian electron distributions | reduced field `EoverP` [V/(m·Pa)], mean electron energy `Erg_eV` [eV] | 201 × 300 |
-| `eRRCs_T_ud.h5` | Hα emission by electron impact, averaged over a shifted Maxwellian | temperature `T_eV` [eV], drift velocity `ud_para` [m/s] | 200 × 200 |
+| `eRRCs_T_ud.h5` | electron–H₂ collisions and Hα emission, averaged over a shifted Maxwellian | temperature `T_eV` [eV], drift velocity `ud_para` [m/s] | 200 × 200 |
 | `iRRCs_T_ud.h5` | H₂⁺–H₂ elastic and charge-exchange collisions, averaged over a shifted Maxwellian | temperature `T_eV` [eV], drift velocity `ud_para` [m/s] | 100 × 100 |
 
 ## Electron–H₂ collisions
@@ -32,4 +32,23 @@ Here $\alpha$ is one of five reaction groups (Table 1 of the paper):
 | Ionization | e + H₂ → 2e + H₂⁺ | 15.426 |
 | Dissociative ionization | e + H₂ → 2e + H⁺ + H | 35 |
 
-The unit and meaning of each dataset are stored in the file as HDF5 attributes.
+`eRRCs_T_ud.h5` holds the same coefficients averaged over a shifted Maxwellian, with the same
+cross sections and dataset names.
+
+The unit and meaning of each dataset are stored in the files as HDF5 attributes.
+
+## Choosing the closure
+
+A run uses the kinetic closure, `eRRCs_EoverP_Erg.h5`, unless its configuration says otherwise:
+
+```julia
+config = SimulationConfig{Float64}(reaction_rate_closures = (MaxwellianClosure(),))   # shifted Maxwellian
+```
+
+The momentum-transfer coefficient $K_\mathrm{mom}$ is weighted by the parallel velocity,
+$\langle\sigma v v_\parallel\rangle/u_\parallel$, in both tables. The conventional average
+$\langle\sigma v\rangle$ is available for the shifted Maxwellian:
+
+```julia
+reaction_rate_closures = (MaxwellianClosure(drift_weighted_momentum = false),)
+```
