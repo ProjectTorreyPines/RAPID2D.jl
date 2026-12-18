@@ -19,6 +19,8 @@ Pkg.Registry.add(url = "https://github.com/ProjectTorreyPines/FuseRegistry.jl.gi
 Pkg.add("RAPID2D")
 ```
 
+Precompiling RAPID2D includes a short run of the default simulation and takes about a minute, so that a first run starts in seconds rather than after a minute of compiling.
+
 RAPID2D requires Julia 1.10 or later and runs on Linux and macOS. Windows is not supported, because the ADIOS2 library used for output has no Windows build.
 
 Example scripts are in [`examples/`](examples/README.md).
