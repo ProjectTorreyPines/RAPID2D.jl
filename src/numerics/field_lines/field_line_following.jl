@@ -83,8 +83,8 @@ function field_line_analysis!(
         max_length::Real = default_max_length(g), integrand::Union{Nothing, AbstractMatrix} = nothing,
         second_integrand::Union{Nothing, AbstractMatrix} = nothing,
     ) where {FT <: AbstractFloat}
-    f = integrand === nothing ? nothing : my_interpolation(g.R1D, g.Z1D, Matrix{FT}(integrand); method = :linear)
-    f2 = second_integrand === nothing ? nothing : my_interpolation(g.R1D, g.Z1D, Matrix{FT}(second_integrand); method = :linear)
+    f = integrand === nothing ? nothing : my_interpolation(g.R1D, g.Z1D, Matrix{FT}(integrand); method = LinearInterp())
+    f2 = second_integrand === nothing ? nothing : my_interpolation(g.R1D, g.Z1D, Matrix{FT}(second_integrand); method = LinearInterp())
     flf.has_integral = integrand !== nothing
     flf.has_second_integral = second_integrand !== nothing
     NR, NZ = size(g.ψ)

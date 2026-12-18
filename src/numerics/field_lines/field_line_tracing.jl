@@ -745,10 +745,13 @@ function rk4_trace!(
     return (; termination = :trace_limit, R = R_current, Z = Z_current)
 end
 
-# Helper function to create 2D interpolation that matches MATLAB's griddedInterpolant behavior
-function my_interpolation(R1D::Vector{FT}, Z1D::Vector{FT}, data_2d::Matrix{FT}; method::Symbol = :cubic) where {FT <: AbstractFloat}
-    @assert method in (:nearst, :linear, :cubic) "Invalid interpolation method: $method"
-
+# Interpolant of `data_2d` on the grid `R1D` × `Z1D`, uniform as RAPID2D's grids are. `method` is a
+# FastInterpolations method tag, `CubicInterp()`, `LinearInterp()` or `ConstantInterp()`: a type, so
+# the interpolant's own type is fixed wherever the call is compiled, and the tracers it reaches
+# compile once for it.
+function my_interpolation(
+        R1D::Vector{FT}, Z1D::Vector{FT}, data_2d::Matrix{FT}; method::AbstractInterpMethod = CubicInterp(),
+    ) where {FT <: AbstractFloat}
     r1d = range(R1D[1], stop = R1D[end], length = length(R1D))
     z1d = range(Z1D[1], stop = Z1D[end], length = length(Z1D))
 
@@ -758,13 +761,5 @@ function my_interpolation(R1D::Vector{FT}, Z1D::Vector{FT}, data_2d::Matrix{FT};
     # with a run-killing DomainError. Outside the grid there is no field data, so the
     # edge IS a wall; the clamped step is discarded by the very next wall check, and
     # flat clamping cannot diverge the way extending the cubic would.
-    extrap = ClampExtrap()
-    if method == :nearst
-        itp = constant_interp((r1d, z1d), data_2d; extrap)
-    elseif method == :linear
-        itp = linear_interp((r1d, z1d), data_2d; extrap)
-    elseif method == :cubic
-        itp = cubic_interp((r1d, z1d), data_2d; extrap)
-    end
-    return itp
+    return interp((r1d, z1d), data_2d; method, extrap = ClampExtrap())
 end
