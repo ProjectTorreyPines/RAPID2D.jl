@@ -22,9 +22,13 @@ function reduced_field(t)
 end
 electric_field(t) = reduced_field(t) * GAS_PRESSURE   # V/m
 
-# The waveform, written to the prescribed toroidal field before each step.
+# The waveform, written to the prescribed toroidal field before each step solves. The step's inputs
+# were set from the field of the last step: the fields are combined again, and the rates and
+# collision frequencies evaluated again, so the step runs on the field at its own time.
 function apply_waveform(RP)
     fill!(RP.fields.Eϕ_presc, electric_field(RP.time_s))
+    RAPID2D.combine_field_sources!(RP)
+    RAPID2D.update_transport_quantities!(RP)
     return nothing
 end
 
