@@ -101,9 +101,11 @@ function calculate_Green_tables!(csys::CoilSystem{FT}, G::GridGeometry{FT}) wher
         one(FT)
     )
 
-    (csys.Green_grid2coils, derivatives) = @views calculate_ψ_by_green_function(
+    # `vec`, not a view: a Vector sharing the matrix's memory, the argument type of the call above,
+    # so the Green's function compiles once
+    (csys.Green_grid2coils, derivatives) = calculate_ψ_by_green_function(
         coils_R, coils_Z,
-        G.R2D[:], G.Z2D[:],
+        vec(G.R2D), vec(G.Z2D),
         one(FT);
         compute_derivatives = true
     )
