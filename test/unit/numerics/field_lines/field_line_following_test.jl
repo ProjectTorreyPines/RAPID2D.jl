@@ -385,6 +385,7 @@ end
 
 @testitem "FLF trace: a mid-trace null publishes walked distance + 2πR" setup = [FLFFields] begin
     using RAPID2D: my_interpolation, trace_single_field_line
+    using RAPID2D.FastInterpolations: LinearInterp
 
     # LINEAR interpolants, deliberately: the zero region must be EXACTLY zero, and a
     # cubic through step data overshoots into small nonzero values there.
@@ -393,9 +394,9 @@ end
     # ramps across the single cell in between, so a trace climbing in +Z sees Bpol > 0
     # up to Z = 0.30 and exactly 0 from there on.
     BZ = [z < 0.275 ? 0.1 : 0.0 for _ in R1D, z in Z1D]
-    iBR = my_interpolation(R1D, Z1D, zeros(n...); method = :linear)
-    iBZ = my_interpolation(R1D, Z1D, BZ; method = :linear)
-    iBϕ = my_interpolation(R1D, Z1D, zeros(n...); method = :linear)   # Btot = Bpol
+    iBR = my_interpolation(R1D, Z1D, zeros(n...); method = LinearInterp())
+    iBZ = my_interpolation(R1D, Z1D, BZ; method = LinearInterp())
+    iBϕ = my_interpolation(R1D, Z1D, zeros(n...); method = LinearInterp())   # Btot = Bpol
     never = box_wall(-Inf, Inf, -Inf, Inf)
 
     res = trace_single_field_line(1.5, 0.0, 1, iBR, iBZ, iBϕ, 0.001, 10_000, 5.0, never)
@@ -419,6 +420,7 @@ end
 
 @testitem "FLF trace: a null publishes min_Bpol = 0, not what it last measured" setup = [FLFFields] begin
     using RAPID2D: my_interpolation, trace_single_field_line
+    using RAPID2D.FastInterpolations: LinearInterp
 
     n = (length(R1D), length(Z1D))
     never = box_wall(-Inf, Inf, -Inf, Inf)
@@ -442,9 +444,9 @@ end
     BZ = [z < 0.275 ? 0.1 : 0.0 for _ in R1D, z in Z1D]
     res_mid = trace_single_field_line(
         1.5, 0.0, 1,
-        my_interpolation(R1D, Z1D, zeros(n...); method = :linear),
-        my_interpolation(R1D, Z1D, BZ; method = :linear),
-        my_interpolation(R1D, Z1D, zeros(n...); method = :linear),
+        my_interpolation(R1D, Z1D, zeros(n...); method = LinearInterp()),
+        my_interpolation(R1D, Z1D, BZ; method = LinearInterp()),
+        my_interpolation(R1D, Z1D, zeros(n...); method = LinearInterp()),
         0.001, 10_000, 5.0, never
     )
     @test res_mid.termination === :null
@@ -499,6 +501,7 @@ end
 
 @testitem "my_interpolation clamps out-of-domain queries instead of throwing" setup = [FLFFields] begin
     using RAPID2D: my_interpolation
+    using RAPID2D.FastInterpolations: ConstantInterp, LinearInterp, CubicInterp
 
     # The RK4 stepper evaluates the field up to one step beyond the current position
     # BEFORE the wall check can stop the trace, so a trace standing on the last grid
@@ -512,7 +515,7 @@ end
     # receive different fusion decisions and disagree in the last ULP — macos-26-arm64 gave
     # 11.5 vs 11.499999999999998 for exactly this pair. What is under test is that an
     # out-of-domain query is clamped rather than thrown on, not bit-identical arithmetic.
-    for method in (:linear, :cubic)
+    for method in (ConstantInterp(), LinearInterp(), CubicInterp())
         itp = my_interpolation(R1D, Z1D, data; method)
         @test itp(last(R1D) + 0.5, 0.0) ≈ itp(last(R1D), 0.0)
         @test itp(first(R1D) - 0.5, 0.0) ≈ itp(first(R1D), 0.0)

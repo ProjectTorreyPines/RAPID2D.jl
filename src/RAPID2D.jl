@@ -181,4 +181,7 @@ export create_rapid_object, initialize_simulation
 # Export plotting functions (actual implementations in extensions)
 export plot_snaps2D, animate_snaps2D, plot_comparison
 
+# A short run of the default path, compiled into the package image
+include("precompile.jl")
+
 end # module RAPID2D
