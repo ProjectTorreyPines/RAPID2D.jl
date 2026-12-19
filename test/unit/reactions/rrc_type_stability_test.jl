@@ -195,7 +195,13 @@ end
     e_rate(rp, eRRCs, sym) = get_electron_RRC(rp, eRRCs, sym)
     i_rate(rp, iRRCs, sym) = get_H2_ion_RRC(rp, iRRCs, sym)
     for sym in (:K_iz, :K_mom, :Kerg_exc, :Halpha)
-        @test @inferred(e_rate(RP, RP.eRRCs, sym)) isa Matrix{Float64}
+        # Julia 1.10 widens a runtime-Symbol `getfield` over more than three field types
+        # (`Electron_RRCs` has five) to `Any`; 1.10 is only required to run, not to infer.
+        if VERSION >= v"1.11"
+            @test @inferred(e_rate(RP, RP.eRRCs, sym)) isa Matrix{Float64}
+        else
+            @test e_rate(RP, RP.eRRCs, sym) isa Matrix{Float64}
+        end
     end
     @test @inferred(i_rate(RP, RP.iRRCs, :Elastic)) isa Matrix{Float64}
     @test any(!iszero, get_electron_RRC(RP, RP.eRRCs, :K_mom))   # anti-vacuity
