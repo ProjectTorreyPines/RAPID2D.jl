@@ -8,6 +8,7 @@
 #     [RAPID2D]
 #     precompile_workload = false
 
+# COV_EXCL_START: this code runs only while the package precompiles, where coverage never sees it
 using PrecompileTools: @compile_workload
 using Logging: with_logger, NullLogger
 
@@ -31,3 +32,4 @@ using Logging: with_logger, NullLogger
     end
     reset_timer!(RAPID_TIMER)   # the run's timings would otherwise ship in the image
 end
+# COV_EXCL_STOP
