@@ -56,7 +56,10 @@
         G, pla = RP.G, RP.plasma
         inw = G.nodes.in_wall_nids
         blob = @. N0 * exp(-((G.R2D - R_BLOB)^2 + G.Z2D^2) / (2 * SIGMA^2)) + 1.0e8
-        planes = [pla.ni, (pla.n_ions[k] for k in 2:length(species))...]
+        # The other species' stores are R × Z × 1 (one charge state each), read as R × Z
+        # planes sharing their memory. Julia 1.10 refuses an R × Z mask on an R × Z × 1 array,
+        # which 1.11 and later accept.
+        planes = [pla.ni, (reshape(pla.n_ions[k], size(pla.ni)) for k in 2:length(species))...]
         for (n, f) in zip(planes, fractions)
             fill!(n, 0.0)
             n[inw] .= f .* blob[inw]

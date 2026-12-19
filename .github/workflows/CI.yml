@@ -64,6 +64,14 @@ jobs:
             nworkers: 1
             precompile_tasks: 2
             coverage: false
+          # The lowest Julia in [compat], to check that the package resolves, precompiles and
+          # passes there. Its own entry, not a second `version`: a version would add a macOS
+          # job, and a second ubuntu job inheriting `coverage: true` would race the upload.
+          - version: '1.10'
+            os: ubuntu-latest
+            nworkers: 2
+            precompile_tasks: 4
+            coverage: false
 
     steps:
       - uses: actions/checkout@v4
